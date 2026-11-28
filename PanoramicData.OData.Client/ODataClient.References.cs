@@ -26,11 +26,7 @@ public partial class ODataClient
 		[Optional] IReadOnlyDictionary<string, string>? headers,
 		[Optional] CancellationToken cancellationToken)
 	{
-		var (url, targetUrl) = ReferenceUrls(entitySet, key, navigationProperty, targetEntitySet, targetKey);
-
-		LoggerMessages.AddReferenceAsync(_logger, url, targetUrl);
-
-		await SendReferenceBodyAsync(HttpMethod.Post, url, targetUrl, headers, cancellationToken).ConfigureAwait(false);
+		await SendReferenceAsync(HttpMethod.Post, entitySet, key, navigationProperty, targetEntitySet, targetKey, headers, cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <summary>
@@ -83,11 +79,7 @@ public partial class ODataClient
 		[Optional] IReadOnlyDictionary<string, string>? headers,
 		[Optional] CancellationToken cancellationToken)
 	{
-		var (url, targetUrl) = ReferenceUrls(entitySet, key, navigationProperty, targetEntitySet, targetKey);
-
-		LoggerMessages.SetReferenceAsync(_logger, url, targetUrl);
-
-		await SendReferenceBodyAsync(HttpMethod.Put, url, targetUrl, headers, cancellationToken).ConfigureAwait(false);
+		await SendReferenceAsync(HttpMethod.Put, entitySet, key, navigationProperty, targetEntitySet, targetKey, headers, cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <summary>
@@ -122,6 +114,29 @@ public partial class ODataClient
 	private static string EntityReferenceUrl(string entitySet, object key)
 		=> $"{entitySet}({ODataLiteral.FormatKey(key)})";
 
+	private async Task SendReferenceAsync(
+		HttpMethod method,
+		string entitySet,
+		object key,
+		string navigationProperty,
+		string targetEntitySet,
+		object targetKey,
+		IReadOnlyDictionary<string, string>? headers,
+		CancellationToken cancellationToken)
+	{
+		var (url, targetUrl) = ReferenceUrls(entitySet, key, navigationProperty, targetEntitySet, targetKey);
+
+		if (method == HttpMethod.Post)
+		{
+			LoggerMessages.AddReferenceAsync(_logger, url, targetUrl);
+		}
+		else
+		{
+			LoggerMessages.SetReferenceAsync(_logger, url, targetUrl);
+		}
+
+		await SendReferenceBodyAsync(method, url, targetUrl, headers, cancellationToken).ConfigureAwait(false);
+	}
 	private async Task SendReferenceBodyAsync(
 		HttpMethod method,
 		string url,
